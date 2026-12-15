@@ -25,6 +25,13 @@ async function loadTrendEstates() {
 
   select.addEventListener('change', onEstateChange);
 
+  // "Back to all estates" button in the trend card header.
+  $('showAllEstates')?.addEventListener('click', async () => {
+    select.value = '';
+    await onEstateChange();
+    $('tbl').closest('section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
   try {
     trendEstates = await LS.api('estates');
   } catch (e) {
@@ -54,8 +61,9 @@ async function loadTrendEstates() {
 function onEstateChange() {
   const value = $('trendEstate').value;
   selectedEstate = trendEstates.find(e => String(e.id) === value) || null;
+  $('showAllEstates')?.classList.toggle('hidden', !selectedEstate);
   applyEstateSeriesDefaults();
-  refresh();
+  return refresh();
 }
 
 
@@ -289,6 +297,7 @@ async function refresh() {
     $('tblTitle').textContent = d.days === 1 ? `Leaf Standard — ${LS.nice(d.from)}` : `Leaf Standard — ${LS.nice(d.from)} to ${LS.nice(d.to)} (${d.days} days, averages)`;
     LS.renderTable($('tbl'), d);
     addFactorySplits(d);
+    makeEstateButtons(d);
     $('xls').disabled = false;
   } else {
     $('tbl').innerHTML = `<div class="msg err">Could not load summary: ${LS.esc(summary.reason.message)}</div>`;
@@ -332,6 +341,39 @@ function addFactorySplits(d) {
       td.insertAdjacentHTML('beforeend', html);
     });
   });
+}
+
+// Turn each estate name in the table into a button that opens that estate's history.
+function makeEstateButtons(d) {
+  const trs = [...$('tbl').querySelectorAll('tbody tr')];
+  if (trs.length !== d.rows.length) return;
+  d.rows.forEach((row, i) => {
+    if (row.type !== 'estate') return;
+    const td = trs[i].children[0];
+    if (!td || td.querySelector('.estate-btn')) return;
+    const missing = td.querySelector('.missing');   // keep the "no entry" tag
+    const on = !!selectedEstate && selectedEstate.id === row.estate_id;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'estate-btn' + (on ? ' on' : '');
+    btn.textContent = row.name;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.title = on ? 'Showing history – tap to go back to all estates' : `See ${row.name} history`;
+    btn.onclick = () => selectEstateFromTable(row.estate_id);
+    td.textContent = '';
+    td.appendChild(btn);
+    if (missing) { td.appendChild(document.createTextNode(' ')); td.appendChild(missing); }
+  });
+}
+
+// Same behaviour as picking the estate in the dropdown, then jump to the chart.
+async function selectEstateFromTable(id) {
+  const same = selectedEstate && selectedEstate.id === id;
+  $('trendEstate').value = same ? '' : String(id);
+  await onEstateChange();
+  if (selectedEstate) {
+    document.querySelector('.trend-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
 // ---------------------------------------------------------------- chart

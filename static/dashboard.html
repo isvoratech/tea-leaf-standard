@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2e6b3a">
 <title>Leaf Standard · CEO Dashboard</title>
 <link rel="stylesheet" href="static/style.css">
-<link rel="stylesheet" href="static/dashboard.css?v=20261002-axis-values-2">
+<link rel="stylesheet" href="static/dashboard.css?v=20261203-estate-buttons">
 <style id="ls-daily-values-full">
   /* Daily values: full height, no inner vertical scroll */
   #trendDetails #trendValues,
@@ -76,12 +76,22 @@
     <div id="alert" aria-live="polite"></div>
     <div id="loadError" role="alert"></div>
 
-    <!-- TREND GRAPH (top) -->
+    <!-- ESTATE TABLE (now first) -->
+    <section class="card" aria-labelledby="tblTitle">
+      <div class="chart-heading"><div><p class="eyebrow">ESTATE PERFORMANCE</p><h2 id="tblTitle">Leaf Standard</h2><p class="muted">Tap an estate name to see its daily history and chart.</p></div></div>
+      <div id="tbl"><p class="muted">Loading…</p></div>
+    </section>
+
+    <!-- TREND GRAPH -->
     <section class="card trend-card" aria-labelledby="trendTitle">
       <div class="chart-heading">
         <div><p class="eyebrow">LEAF QUALITY OVER TIME</p><h2 id="trendTitle">Daily trend</h2><p id="trendRange" class="muted"></p></div>
-        <button type="button" class="ghost" id="expandChart">⤢ Expand chart</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="ghost hidden" id="showAllEstates">‹ Back to all estates</button>
+          <button type="button" class="ghost" id="expandChart">⤢ Expand chart</button>
+        </div>
       </div>
+      <details id="trendDetails" open><summary>View daily values</summary><div id="trendValues" class="tablewrap"></div></details>
       <div class="chart-controls">
         <fieldset id="seriesControls"><legend class="sr-only">Chart series</legend>
           <label><input type="checkbox" value="ALL" checked> Company</label>
@@ -95,18 +105,11 @@
         <label class="scale-control" for="chartStep">Percentage interval <select id="chartStep"><option value="auto">Auto · best fit</option><option value="1">1% intervals</option><option value="2">2% intervals</option><option value="5">5% intervals</option><option value="10">10% intervals</option><option value="20">20% intervals</option></select></label>
       </div>
       <div id="trend" aria-live="polite"></div>
-      <p class="chart-note muted">Daily averages use the same calculation as the day table. Gaps mean no readings. Click the graph to expand it. Hover over a point for its value, or open the daily values below. Small percentage intervals may require vertical scrolling.<span class="mobile-hint"> On phones, swipe the chart or estate table sideways to see all columns and dates.</span></p>
-      <details id="trendDetails" open><summary>View daily values</summary><div id="trendValues" class="tablewrap"></div></details>
+      <p class="chart-note muted">Daily averages use the same calculation as the day table. Gaps mean no readings. Click the graph to expand it. Hover over a point for its value, or see the daily values above. Small percentage intervals may require vertical scrolling.<span class="mobile-hint"> On phones, swipe the chart or estate table sideways to see all columns and dates.</span></p>
     </section>
 
-    <!-- KPI CARDS (now below the graph) -->
+    <!-- KPI CARDS -->
     <div class="kpis" id="kpis"></div>
-
-    <!-- ESTATE TABLE -->
-    <section class="card" aria-labelledby="tblTitle">
-      <div class="chart-heading"><div><p class="eyebrow">ESTATE PERFORMANCE</p><h2 id="tblTitle">Leaf Standard</h2></div></div>
-      <div id="tbl"><p class="muted">Loading…</p></div>
-    </section>
 
     <p class="muted" style="font-size:12px">Auto-refreshes every 2 minutes · <span id="stamp"></span></p>
   </section>
@@ -121,7 +124,7 @@
   <div id="expandedTrend"></div><p class="muted chart-note">Use the daily values below the main chart to inspect exact readings.</p>
 </dialog>
 <script src="static/common.js?v=20261002-point-values-1"></script>
-<script src="static/dashboard.js?v=20261005-month-values-1"></script>
+<script src="static/dashboard.js?v=20261203-estate-buttons"></script>
 <script src="static/dashboard.js?v=20261005-estate-fix-1"></script>
 
 <!-- DASHBOARD_REMARK_INLINE_FIX_START -->
@@ -322,4 +325,9 @@ table tbody td:nth-child(4) a {
     align-items: center !important;
     justify-content: center !important;
 
-    background: transparent !important;}
+    background: transparent !important;
+}
+</style>
+<!-- FORCE_VALUE_REMARK_SAME_ROW_END -->
+</body>
+</html>

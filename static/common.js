@@ -31,19 +31,41 @@ const LS = (() => {
       offline: 'No signal – saved on phone, will send automatically.', saved: 'Saved', synced: 'Offline entries sent',
       estate: 'Estate', dayavg: 'Day avg', locked: 'Locked', dashboard: 'CEO dashboard', admin: 'Users',
       whoTitle: 'Who is entering data?', whoSub: 'Sign in with Google once on this phone. Your name is saved with every reading you enter.',
-      notYou: 'Not you?', by: 'by' },
+      notYou: 'Not you?', by: 'by',
+      /* NEW (analytics): comparison card labels. 'you' + 'combined' were already
+         used by index.html but missing here, so they rendered as raw keys. */
+      you: 'You', combined: 'Combined avg',
+      analytics: 'Leaf standard comparison', regionTitle: 'Rank', receivers: 'Inter Estate Leaf',
+      today: 'Today', d7: '7 days', d30: '30 days', avgDaily: 'Daily average', avgPeriod: 'Period average',
+      rank: 'Rank', vsAvg: 'vs region avg', regionAvg: 'Region avg', supplierAvg: 'Supplier avg', target: 'Target',
+      allFactories: 'All factories', vs: 'vs', noEntry: 'No entry',
+      anaNoData: 'No readings for this period yet.', anaCached: 'Offline – showing last saved comparison.' },
     si: { title: 'දළු ප්‍රමිතිය', sub: 'ක්ෂේත්‍ර දිනපොත · දිනකට වාර 3', login: 'පිවිසෙන්න', username: 'පරිශීලක නාමය', password: 'මුරපදය',
       date: 'දිනය', morning: 'උදෑසන', noon: 'දහවල්', evening: 'සවස', save: 'සුරකින්න', update: 'යාවත්කාලීන කරන්න',
       submitted: 'යොමු කළා', pending: 'ඉතිරිය', queued: 'පෝලිමේ (නොබැඳි)', pct: 'දළු ප්‍රමිතිය %', weights: 'සාම්පල බර',
       good: 'හොඳ දළු (ග්‍රෑ)', total: 'මුළු සාම්පලය (ග්‍රෑ)', remarks: 'සටහන්', logout: 'ඉවත් වන්න', last7: 'පසුගිය දින 7',
       offline: 'සංඥා නැත – දුරකථනයේ සුරැකිණි, පසුව ස්වයංක්‍රීයව යවනු ලැබේ.', saved: 'සුරැකිණි', synced: 'නොබැඳි දත්ත යවන ලදී',
-      estate: 'වත්ත', dayavg: 'දින සාමාන්‍යය', locked: 'අගුලු දමා ඇත', dashboard: 'CEO පුවරුව', admin: 'පරිශීලකයින්' },
+      estate: 'වත්ත', dayavg: 'දින සාමාන්‍යය', locked: 'අගුලු දමා ඇත', dashboard: 'CEO පුවරුව', admin: 'පරිශීලකයින්',
+      /* NEW (analytics) */
+      you: 'ඔබ', combined: 'ඒකාබද්ධ සාමාන්‍යය',
+      analytics: 'දළු ප්‍රමිති සංසන්දනය', regionTitle: 'ස්ථානය', receivers: 'දළු ප්‍රමිතිය',
+      today: 'අද', d7: 'දින 7', d30: 'දින 30', avgDaily: 'දෛනික සාමාන්‍යය', avgPeriod: 'කාල සාමාන්‍යය',
+      rank: 'ස්ථානය', vsAvg: 'කලාප සාමාන්‍යයට', regionAvg: 'කලාප සාමාන්‍යය', supplierAvg: 'සැපයුම්කරු සාමාන්‍යය', target: 'ඉලක්කය',
+      allFactories: 'සියලු කර්මාන්තශාලා', vs: 'එදිරිව', noEntry: 'ඇතුළත් කර නැත',
+      anaNoData: 'මෙම කාලයට දත්ත නැත.', anaCached: 'නොබැඳි – අවසන් වරට සුරැකි දත්ත පෙන්වයි.' },
     ta: { title: 'கொழுந்து தரம்', sub: 'கள நாட்குறிப்பு · நாளொன்றுக்கு 3 முறை', login: 'உள்நுழை', username: 'பயனர் பெயர்', password: 'கடவுச்சொல்',
       date: 'தேதி', morning: 'காலை', noon: 'மதியம்', evening: 'மாலை', save: 'சேமி', update: 'புதுப்பி',
       submitted: 'சமர்ப்பிக்கப்பட்டது', pending: 'நிலுவையில்', queued: 'வரிசையில் (இணைப்பு இல்லை)', pct: 'கொழுந்து தரம் %', weights: 'மாதிரி எடை',
       good: 'நல்ல கொழுந்து (கி)', total: 'மொத்த மாதிரி (கி)', remarks: 'குறிப்புகள்', logout: 'வெளியேறு', last7: 'கடந்த 7 நாட்கள்',
       offline: 'இணைப்பு இல்லை – தொலைபேசியில் சேமிக்கப்பட்டது, தானாக அனுப்பப்படும்.', saved: 'சேமிக்கப்பட்டது', synced: 'சேமித்த பதிவுகள் அனுப்பப்பட்டன',
-      estate: 'தோட்டம்', dayavg: 'நாள் சராசரி', locked: 'பூட்டப்பட்டது', dashboard: 'CEO பலகை', admin: 'பயனர்கள்' },
+      estate: 'தோட்டம்', dayavg: 'நாள் சராசரி', locked: 'பூட்டப்பட்டது', dashboard: 'CEO பலகை', admin: 'பயனர்கள்',
+      /* NEW (analytics) */
+      you: 'நீங்கள்', combined: 'ஒருங்கிணைந்த சராசரி',
+      analytics: 'கொழுந்து தர ஒப்பீடு', regionTitle: 'தரவரிசை', receivers: 'கொழுந்து தரம்',
+      today: 'இன்று', d7: '7 நாட்கள்', d30: '30 நாட்கள்', avgDaily: 'தினசரி சராசரி', avgPeriod: 'காலச் சராசரி',
+      rank: 'தரவரிசை', vsAvg: 'பிராந்திய சராசரியுடன்', regionAvg: 'பிராந்திய சராசரி', supplierAvg: 'வழங்குநர் சராசரி', target: 'இலக்கு',
+      allFactories: 'அனைத்து தொழிற்சாலைகள்', vs: 'எதிர்', noEntry: 'பதிவு இல்லை',
+      anaNoData: 'இக்காலத்திற்கு பதிவுகள் இல்லை.', anaCached: 'இணைப்பு இல்லை – கடைசியாக சேமித்த தரவு.' },
   };
   let lang = store.get('lang') || 'en';
   const t = k => (T[lang] && T[lang][k]) || T.en[k] || k;
@@ -535,6 +557,46 @@ const LS = (() => {
       </div>`;
   }
 
+  /* ===================================================================
+     NEW (analytics) - START
+     Horizontal ranked bars for the comparison card on the entry page.
+     Plain HTML/CSS (no chart library), so it also works offline.
+     rows: [{ name, avg (0-1 | null), n, rank, is_me }]
+     Returns an HTML string. The CSS lives in index.html (.rb-*).
+     =================================================================== */
+  function rankScale(vals, target = 0.7, warn = 0.6) {
+    const v = vals.filter(Number.isFinite);
+    // Zoom the axis to the data (snapped to 5% steps) so a 3-point gap is visible.
+    let lo = Math.max(0, Math.floor((Math.min(...v, warn) - 0.05) * 20) / 20);
+    const hi = Math.min(1, Math.ceil((Math.max(...v, target) + 0.02) * 20) / 20);
+    if (hi - lo < 0.1) lo = Math.max(0, hi - 0.1);
+    return { lo, hi };
+  }
+
+  function rankBars(rows, {
+    target = 0.7, warn = 0.6, ref = null, refLabel = '', meLabel = 'You', noEntryLabel = 'No entry',
+    targetLabel = 'Target', showRank = false, showN = false, divideAfterMe = false, lo = null, hi = null,
+  } = {}) {
+    if (lo == null || hi == null) {
+      ({ lo, hi } = rankScale(rows.map(r => r.avg).concat(ref == null ? [] : [ref]), target, warn));
+    }
+    const w = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)).toFixed(1);
+    let h = '<div class="rb">';
+    rows.forEach((r, i) => {
+      const v = Number.isFinite(r.avg) ? r.avg : null;
+      h += `<div class="rb-row${r.is_me ? ' me' : ''}${v == null ? ' nil' : ''}">
+        <span class="rb-name" title="${esc(r.name)}">${showRank ? `<i>${r.rank ? '#' + r.rank : ''}</i>` : ''}${esc(r.name)}${r.is_me ? ` · ${esc(meLabel)}` : ''}</span>
+        <span class="rb-track">${v == null ? '' : `<span class="rb-fill ${band(v, target, warn)}" style="width:${w(v)}%"></span>`}<span class="rb-tgt" style="left:${w(target)}%"></span>${ref != null ? `<span class="rb-ref" style="left:${w(ref)}%"></span>` : ''}</span>
+        <span class="rb-val">${v == null ? `<small>${esc(noEntryLabel)}</small>` : pct(v)}${showN && r.n ? ` <small>n ${r.n}</small>` : ''}</span>
+      </div>`;
+      if (divideAfterMe && i === 0 && r.is_me && rows.length > 1) h += '<div class="rb-div"></div>';
+    });
+    h += `<div class="rb-row rb-scale"><span></span><span><span>${Math.round(lo * 100)}%</span><span>${Math.round(hi * 100)}%</span></span><span></span></div></div>`;
+    h += `<div class="legend"><span style="--c:var(--bad)">${esc(targetLabel)} ${pct(target)}</span>${ref != null ? `<span style="--c:var(--ink)">${esc(refLabel)} ${pct(ref)}</span>` : ''}</div>`;
+    return h;
+  }
+  /* NEW (analytics) - END */
+
   let activeRemarkPopover = null;
   function closeRemarkPopover() {
     if (activeRemarkPopover) { activeRemarkPopover.remove(); activeRemarkPopover = null; }
@@ -616,5 +678,6 @@ const LS = (() => {
 
   function logout() { googleForget(); store.set('token', null); store.set('user', null); location.href = base; }
 
-  return { api, store, base, t, setLang, get lang() { return lang; }, pct, iso, addDays, nice, esc, band, renderTable, renderTrend, logout, googleButton, googleForget };
+  // CHANGED (analytics): also export rankBars + rankScale
+  return { api, store, base, t, setLang, get lang() { return lang; }, pct, iso, addDays, nice, esc, band, renderTable, renderTrend, rankBars, rankScale, logout, googleButton, googleForget };
 })();

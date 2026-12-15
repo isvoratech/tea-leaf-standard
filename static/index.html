@@ -15,6 +15,38 @@
   .breakdown table.mini td { padding: 3px 6px 3px 0; border-top: 1px solid rgba(0,0,0,.08); }
   .breakdown table.mini td:last-child { text-align: right; font-weight: 600; white-space: nowrap; }
   .breakdown .combined { margin-top: 4px; font-size: 13px; }
+
+  /* ===== NEW (analytics): comparison card + ranked bars (LS.rankBars) ===== */
+  .ana-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 6px 12px; font-weight: 500; font-size: 13px; }
+  .seg button.on { background: var(--brand-2); color: var(--brand); font-weight: 650; }
+  #anaCmp { width: auto; flex: 1; min-width: 150px; padding: 6px 10px; font-size: 13px; }
+  .ana-sub { font-size: 12px; margin: 0 0 10px; }
+  .ana-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .ana-kpis > div { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-width: 0; }
+  .ana-kpis small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ana-kpis b { font-size: 20px; font-variant-numeric: tabular-nums; }
+  .ana b.good { color: var(--good); } .ana b.warn { color: var(--warn); } .ana b.bad { color: var(--bad); } .ana b.nil { color: var(--muted); }
+  .ana-diff, .ana-foot { font-size: 14px; margin: 4px 0 8px; }
+  .rb-row { display: grid; grid-template-columns: minmax(80px, 34%) minmax(0, 1fr) 96px; gap: 8px; align-items: center; font-size: 13px; margin: 7px 0; }
+  .rb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rb-name i { font-style: normal; display: inline-block; min-width: 24px; color: var(--muted); }
+  .rb-row.me { font-weight: 700; }
+  .rb-row.me .rb-track { outline: 2px solid var(--brand); outline-offset: 1px; }
+  .rb-row.nil { color: var(--muted); }
+  .rb-track { position: relative; height: 14px; background: var(--line); border-radius: 4px; }
+  .rb-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+  .rb-fill.good { background: var(--good); } .rb-fill.warn { background: var(--accent); } .rb-fill.bad { background: var(--bad); }
+  .rb-tgt { position: absolute; top: -4px; bottom: -4px; border-left: 2px dashed var(--bad); }
+  .rb-ref { position: absolute; top: -4px; bottom: -4px; border-left: 2px dotted var(--ink); }
+  .rb-val { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rb-val small { color: var(--muted); font-weight: 400; font-size: 11px; }
+  .rb-div { border-top: 1px dashed var(--line); margin: 8px 0; }
+  .rb-scale { margin-top: 2px; font-size: 11px; color: var(--muted); }
+  .rb-scale > span:nth-child(2) { display: flex; justify-content: space-between; }
+  .rb-sess { font-size: 12px; color: var(--muted); margin: 10px 0 0; font-weight: 600; }
+  /* ===== NEW (analytics) END ===== */
 </style>
 </head>
 <body>
@@ -72,6 +104,24 @@
       <h2 data-t="last7">Last 7 days</h2>
       <div class="tablewrap"><table class="ls hist" id="hist"></table></div>
     </div>
+
+    <!-- ===== NEW (analytics): comparison card =====
+         Own estate selected     -> my estate ranked against the factories in my region
+         Another estate selected -> every factory receiving that estate's leaf, mine on top -->
+    <div class="card ana" id="anaCard" style="margin-top:14px">
+      <h2 id="anaTitle" data-t="analytics">Leaf standard comparison</h2>
+      <div class="ana-bar">
+        <div class="seg" id="anaPeriod">
+          <button type="button" data-p="today" data-t="today">Today</button>
+          <button type="button" data-p="7" data-t="d7">7 days</button>
+          <button type="button" data-p="30" data-t="d30">30 days</button>
+        </div>
+        <select id="anaCmp" class="hidden" aria-label="Compare with"></select>
+      </div>
+      <div id="anaMsg"></div>
+      <div id="anaBody"></div>
+    </div>
+    <!-- ===== NEW (analytics) END ===== -->
   </section>
 </main>
 
@@ -99,7 +149,8 @@ function msg(el, text, kind) { $(el).innerHTML = text ? `<div class="msg ${kind}
 
 async function boot() {
   LS.setLang(LS.lang);
-  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LS.setLang(b.dataset.l); if (user) { renderSessions(); renderHistory(lastHist); } });
+  // CHANGED (analytics): also re-render the comparison card on language switch
+  document.querySelectorAll('.lang button').forEach(b => b.onclick = () => { LS.setLang(b.dataset.l); if (user) { renderSessions(); renderHistory(lastHist); renderAnalytics(); } });
   $('btnOut').onclick = LS.logout;
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try { cfg = await LS.api('config'); LS.store.set('cfg', JSON.stringify(cfg)); }
@@ -230,6 +281,7 @@ async function showEntry() {
   // Read-only estates skip my-estates entirely (it would return empty
   // anyway) and just view their own estate's history below.
   $('dt').onchange = load;
+  wireAnalytics();   // NEW (analytics)
   if (!entryWired) { window.addEventListener('online', sync); entryWired = true; }
   await sync(); await load();
 }
@@ -258,6 +310,10 @@ async function load() {
     rows.filter(r => r.reading_date === d).forEach(r => (current[r.session] ||= []).push(r));
   }
   renderSessions();
+  // NEW (analytics): refresh the comparison card. Not awaited, so the entry
+  // form never waits for it. load() already runs on estate change, date
+  // change, after save and after offline sync.
+  loadAnalytics();
 }
 
 function renderSessions() {
@@ -396,6 +452,130 @@ function renderHistory(rows) {
       return `<tr><td>${d.slice(8)}/${d.slice(5, 7)}</td>${sessionAvgs.map(sv => `<td class="v ${LS.band(sv, tg, wn)}">${LS.pct(sv)}</td>`).join('')}<td class="v ${LS.band(a, tg, wn)}">${LS.pct(a)}</td></tr>`;
     }).join('') : `<tr><td colspan="5" class="muted">–</td></tr>`) + '</tbody>';
 }
+
+// =====================================================================
+// NEW (analytics) - START
+// Comparison card below "Last 7 days".
+//   Own estate selected (the default after login)  -> 'region' view
+//       my estate ranked against every factory in my HG/LG region,
+//       with a "compare with" dropdown: all factories, or one factory head-to-head.
+//   Another estate selected (e.g. Calsay)          -> 'supplier' view
+//       every factory in my region that received that estate's leaf, mine first.
+//   Admin                                           -> 'supplier' view of the selected estate.
+// Period: Today (default) = daily average, 7 / 30 days = period average.
+// The last answer per view/estate/period is cached so the card still shows offline.
+// =====================================================================
+const ANA_PERIODS = ['today', '7', '30'];
+let anaPeriod = ANA_PERIODS.includes(LS.store.get('ana_period')) ? LS.store.get('ana_period') : 'today';
+let anaCmp = 'all', anaSeq = 0, anaWired = false, lastAna = null;
+
+function anaMode() {
+  if (user.role === 'admin') return 'supplier';
+  return estateId() === user.estate_id ? 'region' : 'supplier';
+}
+
+function wireAnalytics() {
+  if (anaWired) return;
+  anaWired = true;
+  document.querySelectorAll('#anaPeriod button').forEach(b => b.onclick = () => {
+    anaPeriod = b.dataset.p; LS.store.set('ana_period', anaPeriod); loadAnalytics();
+  });
+  $('anaCmp').onchange = () => { anaCmp = $('anaCmp').value; renderAnalytics(); };
+}
+
+async function loadAnalytics() {
+  const seq = ++anaSeq, view = anaMode(), eid = estateId();
+  const path = view === 'region'
+    ? `analytics/region?period=${anaPeriod}`
+    : `analytics/supplier?estate_id=${eid}&period=${anaPeriod}`;
+  const key = `ana_${user.id}_${view}_${view === 'region' ? 'own' : eid}_${anaPeriod}`;
+  let data = null, cached = false, error = '';
+  try {
+    data = await LS.api(path);
+    LS.store.set(key, JSON.stringify(data));
+  } catch (e) {
+    if (e.status) error = e.message;              // server said no (e.g. 403) -> show it
+    else {                                        // no answer -> offline, use last saved copy
+      try { data = JSON.parse(LS.store.get(key) || 'null'); } catch (_) { data = null; }
+      cached = !!data;
+    }
+  }
+  if (seq !== anaSeq) return;   // estate / period changed while waiting - a newer request wins
+  lastAna = { view, data, cached, error };
+  renderAnalytics();
+}
+
+function renderAnalytics() {
+  document.querySelectorAll('#anaPeriod button').forEach(b => b.classList.toggle('on', b.dataset.p === anaPeriod));
+  const body = $('anaBody'), cmp = $('anaCmp');
+  if (!lastAna) { body.innerHTML = ''; return; }
+  const { view, data, cached, error } = lastAna;
+  msg('anaMsg', error || (cached ? LS.t('anaCached') : ''), error ? 'err' : 'info');
+  cmp.classList.toggle('hidden', view !== 'region' || !data);
+  if (!data) {
+    $('anaTitle').textContent = LS.t('analytics');
+    body.innerHTML = error ? '' : `<p class="muted">${LS.t('anaNoData')}</p>`;
+    return;
+  }
+
+  const dm = s => `${s.slice(8)}/${s.slice(5, 7)}`;
+  const sign = v => (v >= 0 ? '+' : '') + (v * 100).toFixed(1);
+  const sub = `<p class="muted ana-sub">${LS.t(data.period === 'today' ? 'avgDaily' : 'avgPeriod')} · ${data.from === data.to ? dm(data.from) : dm(data.from) + ' – ' + dm(data.to)}</p>`;
+  const opts = { target: data.target, warn: data.warn, meLabel: LS.t('you'), noEntryLabel: LS.t('noEntry'), targetLabel: LS.t('target') };
+  const hasAny = data.rows.some(r => r.avg != null);
+  const noData = `<p class="muted">${LS.t('anaNoData')}</p>`;
+
+  if (view === 'region') {
+    // ---- my estate vs the factories in my region
+    $('anaTitle').textContent = `${LS.t('regionTitle')} · ${data.region}`;
+    const me = data.rows.find(r => r.is_me);
+    const others = data.rows.filter(r => !r.is_me);
+    if (anaCmp !== 'all' && !others.some(r => String(r.id) === anaCmp)) anaCmp = 'all';
+    cmp.innerHTML = `<option value="all">${LS.esc(LS.t('allFactories'))} (${LS.esc(data.region)})</option>` +
+      others.map(r => `<option value="${r.id}">${LS.esc(LS.t('vs'))} ${LS.esc(r.name)}</option>`).join('');
+    cmp.value = anaCmp;
+
+    const gapCls = me && me.avg != null && data.region_avg != null ? (me.avg >= data.region_avg ? 'good' : 'bad') : 'nil';
+    const kpis = me ? `<div class="ana-kpis">
+        <div><small>${LS.t('rank')}</small><b>${me.rank ?? '–'}</b> <span class="muted">/ ${data.ranked}</span></div>
+        <div><small>${LS.esc(me.name)}</small><b class="${LS.band(me.avg, data.target, data.warn)}">${LS.pct(me.avg)}</b></div>
+        <div><small>${LS.t('vsAvg')}</small><b class="${gapCls}">${gapCls === 'nil' ? '–' : sign(me.avg - data.region_avg)}</b></div>
+      </div>` : '';
+
+    let chart;
+    if (!hasAny) {
+      chart = noData;
+    } else if (anaCmp === 'all' || !me) {
+      chart = LS.rankBars(data.rows, { ...opts, showRank: true, ref: data.region_avg, refLabel: LS.t('regionAvg') });
+    } else {
+      // head-to-head: overall gap, then Morning / Noon / Evening on ONE shared scale
+      const other = others.find(r => String(r.id) === anaCmp);
+      const pair = [me, other];
+      const d = me.avg != null && other.avg != null ? me.avg - other.avg : null;
+      const scale = LS.rankScale(pair.flatMap(r => [r.avg, ...S.map(s => r[s])]).filter(v => v != null), data.target, data.warn);
+      chart = `<div class="ana-diff"><b>${LS.esc(me.name)} ${LS.pct(me.avg)}</b> ${LS.esc(LS.t('vs'))} ${LS.esc(other.name)} ${LS.pct(other.avg)}` +
+        `${d == null ? '' : ` · <b class="${d >= 0 ? 'good' : 'bad'}">${sign(d)}</b>`}</div>` +
+        S.map(s => `<div class="rb-sess">${LS.t(s)}</div>` +
+          LS.rankBars(pair.map(r => ({ ...r, avg: r[s] })), { ...opts, showN: false, ...scale })).join('');
+    }
+    body.innerHTML = sub + kpis + chart;
+    return;
+  }
+
+  // ---- supplier view: factories receiving this estate's leaf, mine pinned first
+  $('anaTitle').textContent = `${LS.t('receivers')} ${data.estate}`;
+  const me = data.rows.find(r => r.is_me);
+  let foot = data.supplier_avg != null ? `${LS.t('supplierAvg')}: <b>${LS.pct(data.supplier_avg)}</b>` : '';
+  if (me && me.avg != null && data.supplier_avg != null) {
+    const d = me.avg - data.supplier_avg;
+    foot += ` · ${LS.t('you')}: <b class="${d >= 0 ? 'good' : 'bad'}">${sign(d)}</b>`;
+  }
+  body.innerHTML = sub +
+    (hasAny ? LS.rankBars(data.rows, { ...opts, divideAfterMe: true, ref: data.supplier_avg, refLabel: LS.t('supplierAvg') }) : noData) +
+    (foot ? `<p class="ana-foot">${foot}</p>` : '');
+}
+// NEW (analytics) - END
+// =====================================================================
 
 boot();
 </script>

@@ -998,3 +998,144 @@ def regenerate_qr(uid: int, admin: User = Depends(require("admin")), db: Session
     audit(db, admin, "qr_regenerate", u.username)
     db.commit()
     return {"ok": True}
+
+
+# =====================================================================================
+# NEW (analytics) - START
+# Read-only endpoints for the "Leaf standard comparison" card on the estate entry
+# page (index.html). Nothing above this line was changed.
+#
+#   GET /api/analytics/region?period=today|7|30
+#       Shown when the user's OWN estate is selected in the entry form.
+#       My estate's leaf vs every factory estate in MY region, ranked.
+#       A factory's value = readings where estate_id is that factory's own estate
+#       (same as its row on the CEO dashboard).
+#
+#   GET /api/analytics/supplier?estate_id=X&period=today|7|30
+#       Shown when ANOTHER estate (e.g. Calsay) is selected.
+#       Every factory that received estate X's leaf, grouped by the factory of the
+#       login that submitted the reading. The viewer's factory is always first.
+#
+# Region rule: an estate login is ALWAYS locked to its own estate's region
+# (HG sees HG only, LG sees LG only). The client cannot override it.
+#
+# Averages follow the CEO dashboard rule: average the readings inside each session,
+# then average Morning / Noon / Evening.
+#   today   -> daily average
+#   7 / 30  -> average over the whole period
+# =====================================================================================
+_ANA_PERIODS = {"today": 1, "7": 7, "30": 30}
+
+
+def _ana_period(period: str) -> tuple[str, date, date]:
+    p = period if period in _ANA_PERIODS else "today"
+    end = today()
+    return p, end - timedelta(days=_ANA_PERIODS[p] - 1), end
+
+
+def _ana_stats(rows: list[Reading]) -> dict:
+    by: dict[str, list] = {s: [] for s in config.SESSIONS}
+    for r in rows:
+        by.setdefault(r.session, []).append(r.leaf_standard)
+    vals = {s: _avg(by[s]) for s in config.SESSIONS}
+    return {**vals, "avg": _avg(list(vals.values())), "n": len(rows),
+            "days": len({r.reading_date for r in rows})}
+
+
+def _ana_scope(user: User, db: Session, region: str | None) -> tuple[str, Estate | None]:
+    """Returns (region, own estate). Estate logins are locked to their own
+    estate's region and the region parameter is ignored for them. Admin / CEO
+    may choose HG or LG."""
+    if user.role == "estate":
+        own = db.get(Estate, user.estate_id) if user.estate_id else None
+        if not own or not own.active:
+            raise HTTPException(403, "No active estate is linked to this login")
+        return own.region, own
+    reg = (region or "HG").upper()
+    if reg not in ("HG", "LG"):
+        raise HTTPException(422, "region must be HG or LG")
+    return reg, None
+
+
+@router.get("/analytics/region")
+def analytics_region(period: str = "today", region: str | None = None,
+                     user: User = Depends(current_user), db: Session = Depends(get_db)):
+    p, start, end = _ana_period(period)
+    reg, own = _ana_scope(user, db, region)
+
+    # Factory estates in the region. The viewer's own estate is always
+    # included, so a read-only (no factory) estate can still see where it stands.
+    ests = db.scalars(select(Estate).where(Estate.active, Estate.region == reg)
+                      .order_by(Estate.sort_order)).all()
+    ests = [e for e in ests if e.has_factory or (own and e.id == own.id)]
+    ids = [e.id for e in ests]
+
+    reads = db.scalars(select(Reading).where(Reading.estate_id.in_(ids),
+                                             Reading.reading_date >= start,
+                                             Reading.reading_date <= end)).all() if ids else []
+    per: dict[int, list] = {}
+    for r in reads:
+        per.setdefault(r.estate_id, []).append(r)
+
+    rows = [{"id": e.id, "name": e.name, "is_me": bool(own and e.id == own.id),
+             **_ana_stats(per.get(e.id, []))} for e in ests]
+
+    # Rank highest first. Ties share a rank. Estates with no entry go last, unranked.
+    ranked = sorted((x for x in rows if x["avg"] is not None), key=lambda x: -x["avg"])
+    for x in ranked:
+        x["rank"] = 1 + sum(1 for y in ranked if y["avg"] > x["avg"])
+    unranked = [x for x in rows if x["avg"] is None]
+    for x in unranked:
+        x["rank"] = None
+
+    return {"period": p, "from": start.isoformat(), "to": end.isoformat(), "region": reg,
+            "target": config.TARGET, "warn": config.WARN,
+            "region_avg": _avg([x["avg"] for x in ranked]),
+            "ranked": len(ranked), "rows": ranked + unranked}
+
+
+@router.get("/analytics/supplier")
+def analytics_supplier(estate_id: int, period: str = "today", region: str | None = None,
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    p, start, end = _ana_period(period)
+    sup = db.get(Estate, estate_id)
+    if not sup:
+        raise HTTPException(404, "Estate not found")
+    # Same access rule as /readings: your own estate, or an estate your factory receives.
+    if user.role == "estate" and estate_id != user.estate_id and estate_id not in allowed_estate_ids(user, db):
+        raise HTTPException(403, "You are not authorized to view this estate")
+    reg, own = _ana_scope(user, db, region or sup.region)
+
+    reads = db.scalars(select(Reading).where(Reading.estate_id == estate_id,
+                                             Reading.reading_date >= start,
+                                             Reading.reading_date <= end)).all()
+
+    # Reading -> submitting login -> that login's estate (= the factory).
+    # Admin-entered readings belong to no factory, so they are left out here.
+    uids = {r.submitted_by for r in reads}
+    users = {u.id: u for u in db.scalars(select(User).where(User.id.in_(uids)))} if uids else {}
+    per: dict[int, list] = {}
+    for r in reads:
+        u = users.get(r.submitted_by)
+        if u and u.role == "estate" and u.estate_id:
+            per.setdefault(u.estate_id, []).append(r)
+    facs = {e.id: e for e in db.scalars(select(Estate).where(Estate.id.in_(per.keys())))} if per else {}
+
+    rows = [{"id": fid, "name": facs[fid].name, "is_me": bool(own and fid == own.id), **_ana_stats(rs)}
+            for fid, rs in per.items() if fid in facs and facs[fid].region == reg]
+
+    # The viewer's factory is always pinned on top, even with no entry yet.
+    mine = [x for x in rows if x["is_me"]]
+    if not mine and own and own.has_factory:
+        mine = [{"id": own.id, "name": own.name, "is_me": True, **_ana_stats([])}]
+    others = sorted((x for x in rows if not x["is_me"]),
+                    key=lambda x: (x["avg"] is None, -(x["avg"] or 0)))
+    out = mine + others
+
+    return {"period": p, "from": start.isoformat(), "to": end.isoformat(), "region": reg,
+            "estate_id": sup.id, "estate": sup.name,
+            "target": config.TARGET, "warn": config.WARN,
+            "supplier_avg": _avg([x["avg"] for x in out]),
+            "rows": out}
+# NEW (analytics) - END
+# =====================================================================================

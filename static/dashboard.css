@@ -99,3 +99,41 @@ svg.trend .trend-point-value {
     stroke-linejoin: round;
     pointer-events: none;
 }
+
+
+/* ESTATE_BUTTONS_START — estate names in the table look and act like buttons */
+.dashboard-page table.ls .estate-btn{
+  padding:6px 12px 6px 14px;
+  border:1px solid var(--brand);
+  border-radius:999px;
+  background:var(--brand-2);
+  color:var(--brand);
+  font:inherit;
+  font-weight:650;
+  cursor:pointer;
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+  transition:transform .15s, box-shadow .15s, background .15s, color .15s;
+}
+.dashboard-page table.ls .estate-btn::after{
+  content:"›";
+  font-size:1.25em;
+  line-height:1;
+  opacity:.7;
+  transition:transform .15s;
+}
+.dashboard-page table.ls .estate-btn:hover{
+  background:var(--brand);
+  color:#fff;
+  transform:translateY(-1px);
+  box-shadow:0 3px 8px rgba(0,0,0,.18);
+}
+.dashboard-page table.ls .estate-btn:hover::after{transform:translateX(3px)}
+.dashboard-page table.ls .estate-btn:active{transform:translateY(0);box-shadow:none}
+.dashboard-page table.ls .estate-btn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dashboard-page table.ls .estate-btn.on{background:var(--brand);color:#fff}
+.dashboard-page table.ls .estate-btn.on::after{content:"✓"}
+@media (prefers-color-scheme:dark){
+  .dashboard-page table.ls .estate-btn:hover,
+  .dashboard-page table.ls .estate-btn.on{color:#0d130e}
+}
+/* ESTATE_BUTTONS_END */
